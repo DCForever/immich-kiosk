@@ -1,0 +1,41 @@
+# Kiosk config for the fixture PhotoPrism server (cmd/fixture-photoprism).
+# Everything here is dummy: the token is "fixture-token" and the URL is loopback.
+# Never put a real token in this file.
+#
+# Use it in a sandbox, from the repo root:
+#   go run ./cmd/fixture-photoprism
+#   mkdir -m 755 config && cp fixture.photoprism.config.yaml config/config.yaml
+#   go run .
+# ./config/ is gitignored. Do not create a repo-root config.yaml: the PhotoPrism
+# live test (client_live_test.go) would pick it up.
+#
+# yaml-language-server: $schema=https://raw.githubusercontent.com/damongolding/immich-kiosk/main/config.schema.json
+
+source: photoprism
+photoprism_url: "http://127.0.0.1:13242"
+photoprism_token: "fixture-token"
+albums:
+  - fixturealbumaaaa
+album_order: newest
+use_offline_mode: false
+
+duration: 3600
+transition: none
+image_effect: none
+image_fit: contain
+layout: single
+
+show_progress_bar: false
+show_time: false
+show_album_name: true
+show_image_date: true
+show_image_description: true
+show_image_exif: true
+show_person_name: false
+disable_navigation: false
+
+kiosk:
+  port: 13000
+  password: ""
+  cache: false
+  enable_url_builder: true

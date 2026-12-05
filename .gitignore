@@ -32,6 +32,7 @@ config.yaml
 _config.yaml
 !demo.config.yaml
 !demo.photoprism.config.yaml
+!fixture.photoprism.config.yaml
 
 # Local birthdate data (use birthdates.example.json / birthdate-mapping.example.json as templates)
 birthdates.json
@@ -67,3 +68,7 @@ result-*
 data/
 
 docker-compose-local.yaml
+
+# Fixture sandbox: kiosk config copy and UI screenshot baselines
+/config/
+ui-polish-baselines/
