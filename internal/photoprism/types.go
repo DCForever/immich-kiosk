@@ -38,6 +38,8 @@ type Photo struct {
 	FileUID      string     `json:"FileUID"`
 	FileName     string     `json:"FileName"`
 	Files        []File     `json:"Files"`
+	// Albums is present on GET /api/v1/photos/{uid}; list results often omit it.
+	Albums []Album `json:"Albums,omitempty"`
 }
 
 // File is a file belonging to a photo (e.g. primary image or video part of live photo).
@@ -75,12 +77,17 @@ func (p *Photo) PrimaryHash() string {
 	return p.Hash
 }
 
-// Album from GET /api/v1/albums. Type is "album" for regular albums.
+// Album from GET /api/v1/albums and from photo detail Albums[].
+// Description, Caption, and Notes are PhotoPrism album story fields (entity/album.go).
+// They are stored as plain text; callers must not treat them as HTML.
 type Album struct {
-	UID        string `json:"UID"`
-	Title      string `json:"Title"`
-	Type       string `json:"Type"`
-	PhotoCount int    `json:"PhotoCount"`
+	UID         string `json:"UID"`
+	Title       string `json:"Title"`
+	Type        string `json:"Type"`
+	PhotoCount  int    `json:"PhotoCount"`
+	Description string `json:"Description"`
+	Caption     string `json:"Caption"`
+	Notes       string `json:"Notes"`
 }
 
 // Label from PhotoPrism (used for tags).

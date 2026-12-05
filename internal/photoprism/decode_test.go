@@ -144,3 +144,93 @@ func TestCompactPhotos_DropsBlank(t *testing.T) {
 		t.Fatalf("len = %d", len(list))
 	}
 }
+
+func TestAlbum_DecodeDescriptionCaptionNotes(t *testing.T) {
+	const script = "<script>alert(1)</script>"
+	const html = "<b>bold</b> & ampersand"
+	raw := []byte(`{
+		"UID": "as6sg6bxpogaaba7",
+		"Title": "2024-06 Fixture Sample",
+		"Type": "album",
+		"PhotoCount": 3,
+		"Description": "A garden visit.\nSecond paragraph.",
+		"Caption": "<b>bold</b> & ampersand",
+		"Notes": "<script>alert(1)</script>"
+	}`)
+	var album Album
+	if err := json.Unmarshal(raw, &album); err != nil {
+		t.Fatal(err)
+	}
+	if album.UID != "as6sg6bxpogaaba7" || album.Title != "2024-06 Fixture Sample" || album.Type != "album" || album.PhotoCount != 3 {
+		t.Fatalf("identity = %+v", album)
+	}
+	if album.Description != "A garden visit.\nSecond paragraph." {
+		t.Fatalf("Description = %q", album.Description)
+	}
+	if album.Caption != html {
+		t.Fatalf("Caption = %q, want plain data %q", album.Caption, html)
+	}
+	if album.Notes != script {
+		t.Fatalf("Notes = %q, want plain data %q", album.Notes, script)
+	}
+
+	emptyRaw := []byte(`{"uid":"empty-album","title":"Empty","type":"album","description":"","caption":"","notes":""}`)
+	var empty Album
+	if err := json.Unmarshal(emptyRaw, &empty); err != nil {
+		t.Fatal(err)
+	}
+	if empty.UID != "empty-album" || empty.Description != "" || empty.Caption != "" || empty.Notes != "" {
+		t.Fatalf("empty story fields = %+v", empty)
+	}
+
+	missingRaw := []byte(`{"uid":"missing-fields","title":"Missing"}`)
+	var missing Album
+	if err := json.Unmarshal(missingRaw, &missing); err != nil {
+		t.Fatal(err)
+	}
+	if missing.Description != "" || missing.Caption != "" || missing.Notes != "" {
+		t.Fatalf("missing story fields should be empty, got %+v", missing)
+	}
+}
+
+func TestPhoto_DecodeAlbumsFromDetail(t *testing.T) {
+	const script = "<script>alert(1)</script>"
+	raw := []byte(`{
+		"UID": "photo-uid-1",
+		"Type": "image",
+		"Title": "Lamp",
+		"Albums": [
+			{
+				"UID": "as6sg6bxpogaaba7",
+				"Title": "2024-06 Fixture Sample",
+				"Type": "album",
+				"Description": "A garden visit.",
+				"Caption": "",
+				"Notes": "<script>alert(1)</script>"
+			}
+		]
+	}`)
+	var photo Photo
+	if err := json.Unmarshal(raw, &photo); err != nil {
+		t.Fatal(err)
+	}
+	if photo.UID != "photo-uid-1" {
+		t.Fatalf("UID = %q", photo.UID)
+	}
+	if len(photo.Albums) != 1 {
+		t.Fatalf("Albums = %+v", photo.Albums)
+	}
+	got := photo.Albums[0]
+	if got.UID != "as6sg6bxpogaaba7" || got.Title != "2024-06 Fixture Sample" {
+		t.Fatalf("album identity = %+v", got)
+	}
+	if got.Description != "A garden visit." {
+		t.Fatalf("Description = %q", got.Description)
+	}
+	if got.Caption != "" {
+		t.Fatalf("Caption = %q, want empty", got.Caption)
+	}
+	if got.Notes != script {
+		t.Fatalf("Notes = %q, want plain data %q", got.Notes, script)
+	}
+}

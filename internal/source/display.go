@@ -50,9 +50,14 @@ func (t Tags) Get(tagValue string) (Tag, error) {
 }
 
 // Album is an album that can contain assets.
+// Description, Caption, and Notes are optional story fields (PhotoPrism album
+// Description/Caption/Notes). They are plain text, not HTML.
 type Album struct {
-	ID        string
-	AlbumName string
+	ID          string
+	AlbumName   string
+	Description string
+	Caption     string
+	Notes       string
 }
 
 // Albums is a slice of Album (e.g. AppearsIn).
@@ -119,8 +124,12 @@ type DisplayAsset struct {
 	People    []Person
 	Tags      Tags
 	AppearsIn Albums
-	ExifInfo  ExifInfo
-	Owner     Owner
+	// Albums carries source albums for this asset, including story fields, when
+	// the backend provided them (PhotoPrism: GET /api/v1/photos/{uid} Albums[]).
+	// AppearsIn is the album-name overlay list and is filled by a separate change.
+	Albums   Albums
+	ExifInfo ExifInfo
+	Owner    Owner
 
 	IsFavorite  bool
 	IsPortrait  bool

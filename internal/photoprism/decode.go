@@ -123,6 +123,7 @@ func (p *Photo) UnmarshalJSON(b []byte) error {
 	assignPhotoCapture(p, fields)
 	assignPhotoPlace(p, fields)
 	p.Files = decodeSlice[File](fields, "files")
+	p.Albums = decodeSlice[Album](fields, "albums")
 	return nil
 }
 
@@ -204,6 +205,9 @@ func (a *Album) UnmarshalJSON(b []byte) error {
 	a.Title = decodeString(fields, "title")
 	a.Type = decodeString(fields, "type")
 	a.PhotoCount = decodeInt(fields, "photocount")
+	a.Description = decodeString(fields, "description")
+	a.Caption = decodeString(fields, "caption")
+	a.Notes = decodeString(fields, "notes")
 	return nil
 }
 
