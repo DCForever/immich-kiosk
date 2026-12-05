@@ -776,6 +776,7 @@ func (p *Provider) photoToDisplayAsset(ph *Photo, bucket kiosk.Source, bucketID 
 		People:           people,
 		Tags:             nil,
 		AppearsIn:        nil,
+		Albums:           sourceAlbums(ph.Albums),
 		ExifInfo:         exif,
 		IsFavorite:       ph.Favorite,
 		IsPortrait:       ph.Portrait,
@@ -991,9 +992,30 @@ func (p *Provider) AllAlbums(requestID, deviceID string) (source.Albums, error) 
 	albums := regularAlbums(list)
 	out := make(source.Albums, len(albums))
 	for i, a := range albums {
-		out[i] = source.Album{ID: a.UID, AlbumName: a.Title}
+		out[i] = sourceAlbum(a)
 	}
 	return out, nil
+}
+
+func sourceAlbum(a Album) source.Album {
+	return source.Album{
+		ID:          a.UID,
+		AlbumName:   a.Title,
+		Description: a.Description,
+		Caption:     a.Caption,
+		Notes:       a.Notes,
+	}
+}
+
+func sourceAlbums(list []Album) source.Albums {
+	if len(list) == 0 {
+		return nil
+	}
+	out := make(source.Albums, len(list))
+	for i, a := range list {
+		out[i] = sourceAlbum(a)
+	}
+	return out
 }
 
 func (p *Provider) AddTag(tag source.Tag) error                                { return nil }

@@ -493,3 +493,100 @@ func TestProvider_AllNamedPeople_stockSubjects(t *testing.T) {
 		t.Fatalf("people[0] = %+v", people[0])
 	}
 }
+
+func TestProvider_AllAlbums_storyFields(t *testing.T) {
+	const script = "<script>alert(1)</script>"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/albums" {
+			t.Errorf("path = %s", r.URL.Path)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[
+			{
+				"UID": "as6sg6bxpogaaba7",
+				"Title": "2024-06 Fixture Sample",
+				"Type": "album",
+				"PhotoCount": 3,
+				"Description": "A garden visit.\nSecond paragraph.",
+				"Caption": "<b>bold</b>",
+				"Notes": "<script>alert(1)</script>"
+			},
+			{
+				"UID": "emptyuid12345678",
+				"Title": "Empty Story",
+				"Type": "album",
+				"Description": "",
+				"Caption": "",
+				"Notes": ""
+			},
+			{
+				"UID": "folderuid1234567",
+				"Title": "Folders",
+				"Type": "folder",
+				"Description": "should be dropped"
+			}
+		]`))
+	}))
+	defer server.Close()
+
+	client := NewClient(server.URL, "t")
+	client.HTTPClient = server.Client()
+	p := &Provider{client: client, cfg: config.Config{}, ctx: context.Background()}
+	albums, err := p.AllAlbums("req", "dev")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(albums) != 2 {
+		t.Fatalf("albums = %+v", albums)
+	}
+	got := albums[0]
+	if got.ID != "as6sg6bxpogaaba7" || got.AlbumName != "2024-06 Fixture Sample" {
+		t.Fatalf("album[0] identity = %+v", got)
+	}
+	if got.Description != "A garden visit.\nSecond paragraph." {
+		t.Fatalf("Description = %q", got.Description)
+	}
+	if got.Caption != "<b>bold</b>" {
+		t.Fatalf("Caption = %q, want plain data", got.Caption)
+	}
+	if got.Notes != script {
+		t.Fatalf("Notes = %q, want plain data %q", got.Notes, script)
+	}
+	empty := albums[1]
+	if empty.ID != "emptyuid12345678" || empty.Description != "" || empty.Caption != "" || empty.Notes != "" {
+		t.Fatalf("empty story album = %+v", empty)
+	}
+}
+
+func TestProvider_DisplayAsset_photoAlbumsNotAppearsIn(t *testing.T) {
+	const script = "<script>alert(1)</script>"
+	p := &Provider{
+		cfg: config.Config{},
+		current: []Photo{{
+			UID:  "photo-uid-1",
+			Type: "image",
+			Albums: []Album{{
+				UID:         "as6sg6bxpogaaba7",
+				Title:       "2024-06 Fixture Sample",
+				Type:        "album",
+				Description: "A garden visit.",
+				Caption:     "",
+				Notes:       script,
+			}},
+		}},
+	}
+	got := p.DisplayAsset("req", "dev")
+	if got.AppearsIn != nil {
+		t.Fatalf("AppearsIn = %+v, want nil (filled by a separate PR)", got.AppearsIn)
+	}
+	if len(got.Albums) != 1 {
+		t.Fatalf("Albums = %+v", got.Albums)
+	}
+	album := got.Albums[0]
+	if album.ID != "as6sg6bxpogaaba7" || album.AlbumName != "2024-06 Fixture Sample" {
+		t.Fatalf("album identity = %+v", album)
+	}
+	if album.Description != "A garden visit." || album.Caption != "" || album.Notes != script {
+		t.Fatalf("story fields = %+v", album)
+	}
+}
